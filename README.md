@@ -1,65 +1,53 @@
-# PROJECT LEARN IO (PREC)
+# PROJECT LEARNIO
 
-LEARNIO lets kids learn English letters by tracing them in the air in front of a webcam. A live hand-tracking model follows their fingertip, draws the trail on screen, and matches the shape to a letter in real time — no pen, paper, or app install required.
+Kids learn all **26 English letters** by writing them in the air in front of a webcam. LEARNIO asks for a random letter, watches the child's fingertip, and when the drawn shape matches it says the letter out loud ("Ay for Apple!") with a chime and a star.
 
-Everything runs **entirely in the browser**. No video is ever recorded, uploaded, or stored anywhere.
+Everything runs in the browser. No video is recorded, uploaded or stored.
+
+## Run it
+
+1. Open `index.html` in Chrome or Edge (internet needed the first time to load the hand-tracking library and fonts).
+2. Press **Start camera** and allow camera access.
+3. Hold up one finger and trace the letter shown. Keep the sound on.
+
+If the camera will not start from a double-clicked file, serve the folder instead:
+
+```bash
+python3 -m http.server 8000   # then open http://localhost:8000
+```
+
+Camera access needs `https://` or `localhost` once hosted (GitHub Pages and Netlify are fine).
+
+## How to play
+
+- A random letter is chosen (no repeats until you have learned all 26).
+- **Point with one finger** to draw. **Fold the finger down** to lift the pen between strokes (the bar of an A, the arms of an H).
+- When you lower your hand, or wait 2 seconds, the letter is checked automatically. **Check my letter** does it right away.
+- Correct: chime, the letter name is spoken, plus a picture word (A is for Apple). Wrong: a gentle retry, and after two misses the dashed **guide** switches on.
+- The speaker button replays the letter. **Skip** swaps the letter for another one.
 
 ## How it works
 
-1. The browser turns on the webcam (`getUserMedia`) — a live stream, nothing saved.
-2. [MediaPipe HandLandmarker](https://developers.google.com/mediapipe/solutions/vision/hand_landmarker) finds 21 hand landmarks per frame, on-device.
-3. The index fingertip's position is tracked every frame while the finger is extended, building a live stroke.
-4. When the hand pauses or lowers (or you click **Check my letter**), the stroke is compared against letter templates using the [$1 Unistroke Recognizer](https://dl.acm.org/doi/10.1145/1294211.1294238) algorithm.
-5. The matched letter is shown instantly, with a star for a correct match.
+1. `getUserMedia` gives a live webcam stream (nothing saved).
+2. [MediaPipe HandLandmarker](https://developers.google.com/mediapipe/solutions/vision/hand_landmarker) finds 21 hand points per frame, on-device.
+3. The index fingertip builds one or more strokes; a folded finger ends a stroke.
+4. The strokes are matched against templates for A-Z using the **$P point-cloud recognizer** (Vatavu, Anthony & Wobbrock, 2012), which works for multi-stroke shapes and ignores stroke order and direction.
+5. The letter is spoken with the browser's built-in speech synthesis.
 
-## Supported letters
+## Honest limits
 
-`C  O  L  S  U  V  W  Z  N  M`
-
-These are all letters that can be drawn in one continuous stroke without lifting your hand — a good fit for the recognition algorithm used here. Multi-stroke letters (A, B, E, F, ...) aren't supported yet — see [Roadmap](#roadmap).
-
-## Running it
-
-No build step, no server, no dependencies to install.
-
-1. Clone or download this repo.
-2. Open `index.html` in any modern browser (Chrome, Edge, or Firefox recommended).
-3. Click **Start camera** and allow camera access.
-4. Hold up one finger and trace the letter shown on screen.
-
-> **Note:** if the camera doesn't start when opening the file directly, serve it locally instead:
-> ```bash
-> python3 -m http.server 8000
-> ```
-> then visit `http://localhost:8000`.
-
-### Hosting it online
-
-This is a static site — it can be deployed as-is to GitHub Pages, Netlify, Vercel, or any static host. Camera access requires **HTTPS** (or `localhost`) once it's not a local file, and all of the hosts above provide that automatically.
-
-## Tech stack
-
-- Plain HTML / CSS / JavaScript — no framework, no build tools
-- [MediaPipe Tasks Vision](https://www.npmjs.com/package/@mediapipe/tasks-vision) (loaded from a CDN) for real-time hand tracking
-- A custom implementation of the [$1 Unistroke Recognizer](https://dl.acm.org/doi/10.1145/1294211.1294238) for shape-to-letter matching
-
-## Project structure
-
-```
-air-abc/
-├── index.html     # the entire app: markup, styles, and logic
-├── LICENSE
-└── README.md
-```
+- **Uppercase letters only.**
+- Tested here with a simulated hand (all 26 letters pass; sloppy drawings are about 80-90% accepted in simulation), **not yet with real children**. Look-alike pairs (D/O, B/S, P/R, H/N) are the most likely to be confused, so the app accepts a near-tie for the asked letter.
+- Spoken voices depend on your browser and operating system; very old browsers may be silent.
+- Needs decent light and a hand roughly an arm's length from the camera.
 
 ## Roadmap
 
-- [ ] Support multi-stroke letters (A, B, D, E, F, ...) via pause-based stroke segmentation
-- [ ] Train a small on-device ML classifier (TensorFlow.js) for higher accuracy
-- [ ] Add sound effects and a mascot for extra engagement
-- [ ] Add lowercase letters and numbers
-- [ ] Save progress across sessions (locally, per device)
+- [ ] Test with real children and tune the thresholds
+- [ ] Lowercase letters and numbers
+- [ ] Phonics sounds ("ah, buh, kuh") as well as letter names
+- [ ] Save progress per child on the device
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).

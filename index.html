@@ -2,512 +2,410 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LEARNIO — Draw letters in the sky!</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROJECT LEARNIO — Draw letters in the air</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --sky-top:#8fd3f4;
-    --sky-bottom:#e7f7ff;
-    --sun:#ffc93c;
-    --coral:#ff6f59;
-    --leaf:#3fb27f;
-    --ink:#1f3a5f;
-    --cloud:#ffffff;
-    --card-shadow: 0 12px 0 rgba(31,58,95,0.12);
+    --ink:#1f3a5f; --coral:#e8553f; --sun:#ffc93c; --leaf:#2f9e6b; --cloud:#fff;
+    --muted:#4a5f82; --shadow:0 8px 0 rgba(31,58,95,.14);
   }
-  *{ box-sizing:border-box; }
-  body{
-    margin:0;
-    font-family:'Nunito', sans-serif;
-    color:var(--ink);
-    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 55%);
-    min-height:100vh;
-  }
-  .clouds{
-    position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;
-  }
-  .cloud{ position:absolute; background:var(--cloud); border-radius:50%; opacity:0.8; filter: blur(0.5px); }
-  .cloud::before, .cloud::after{ content:""; position:absolute; background:var(--cloud); border-radius:50%; }
-  .c1{ width:120px; height:46px; top:6%; left:4%; }
-  .c1::before{ width:70px; height:70px; top:-38px; left:10px; }
-  .c1::after{ width:50px; height:50px; top:-24px; left:60px; }
-  .c2{ width:90px; height:36px; top:14%; right:6%; }
-  .c2::before{ width:56px; height:56px; top:-30px; left:8px; }
-  .c2::after{ width:40px; height:40px; top:-18px; left:46px; }
-  .c3{ width:70px; height:28px; bottom:8%; left:8%; opacity:0.6;}
-  .c3::before{ width:44px; height:44px; top:-24px; left:6px; }
-
-  main{
-    position:relative; z-index:1;
-    max-width:720px; margin:0 auto; padding:28px 20px 60px;
-  }
-  header{ text-align:center; margin-bottom:18px; }
-  header h1{
-    font-family:'Baloo 2', sans-serif;
-    font-weight:800;
-    font-size:clamp(32px, 6vw, 48px);
-    margin:0 0 4px;
-    color:var(--ink);
-  }
-  header p{
-    margin:0; font-weight:700; color:var(--ink); opacity:0.75; font-size:16px;
-  }
-
-  .score-row{
-    display:flex; justify-content:center; gap:8px; margin:14px 0 22px;
-    font-family:'Baloo 2', sans-serif; font-weight:700; color:var(--ink);
-  }
-  .score-pill{
-    background:var(--cloud); border-radius:999px; padding:8px 18px;
-    box-shadow: var(--card-shadow);
-    display:flex; align-items:center; gap:6px; font-size:15px;
-  }
-
-  .prompt-card{
-    background:var(--cloud);
-    border-radius:28px;
-    padding:18px 24px 22px;
-    text-align:center;
-    box-shadow: var(--card-shadow);
-    margin-bottom:18px;
-  }
-  .prompt-label{
-    font-weight:800; font-size:14px; letter-spacing:0.2px; opacity:0.6; margin-bottom:2px;
-  }
-  .target-letter{
-    font-family:'Baloo 2', sans-serif;
-    font-weight:800;
-    font-size:96px;
-    line-height:1;
-    color:var(--coral);
-  }
-
-  .stage{
-    position:relative;
-    border-radius:28px;
-    overflow:hidden;
-    background:#123055;
-    box-shadow: var(--card-shadow);
-    aspect-ratio: 4/3;
-  }
-  .camera-wrap{
-    position:absolute; inset:0;
-    transform: scaleX(-1); /* mirror so it feels like a mirror, not a recording */
-  }
-  video, canvas{
-    position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
-  }
-  video{ background:#123055; }
-
-  .placeholder{
-    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-    flex-direction:column; gap:14px; color:#fff; text-align:center; padding:20px;
-  }
-  .placeholder .big{ font-size:52px; }
-  .placeholder p{ font-family:'Nunito'; font-weight:700; max-width:340px; opacity:0.9; margin:0;}
-
-  .hand-badge{
-    position:absolute; top:14px; left:14px; z-index:2;
-    background:rgba(255,255,255,0.92); color:var(--ink);
-    font-weight:800; font-size:13px; padding:8px 12px; border-radius:999px;
-    display:none;
-  }
-
-  .feedback{
-    min-height:46px; text-align:center; font-family:'Baloo 2', sans-serif;
-    font-weight:700; font-size:22px; margin:16px 0 6px; color:var(--ink);
-  }
-  .feedback.correct{ color:var(--leaf); }
-  .feedback.retry{ color:var(--coral); }
-
-  .controls{
-    display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:14px;
-  }
-  button{
-    font-family:'Baloo 2', sans-serif;
-    font-weight:700; font-size:15px; color:var(--ink);
-    border:none; border-radius:999px; padding:12px 20px; cursor:pointer;
-    background:var(--cloud); box-shadow: 0 6px 0 rgba(31,58,95,0.15);
-    transition: transform 0.06s ease;
-  }
-  button:active{ transform: translateY(3px); box-shadow: 0 3px 0 rgba(31,58,95,0.15); }
-  button:disabled{ opacity:0.45; cursor:not-allowed; }
-  #startBtn{ background:var(--coral); color:#fff; }
-  #checkBtn{ background:var(--sun); }
-  #nextBtn{ background:var(--leaf); color:#fff; }
-
-  .hint{
-    text-align:center; margin-top:18px; font-size:14px; font-weight:700;
-    color:var(--ink); opacity:0.65; max-width:420px; margin-left:auto; margin-right:auto;
-  }
-
-  @media (prefers-reduced-motion: reduce){
-    * { transition:none !important; }
-  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;min-height:100vh;font-family:'Nunito',system-ui,sans-serif;color:var(--ink);
+    background:linear-gradient(180deg,#8fd3f4 0%,#e7f7ff 55%) fixed}
+  main{max-width:780px;margin:0 auto;padding:22px 16px 48px}
+  header{text-align:center;margin-bottom:12px}
+  .eyebrow{display:inline-block;background:var(--coral);color:#fff;font-weight:800;font-size:14px;letter-spacing:3px;
+    padding:4px 14px;border-radius:999px}
+  h1{font-family:'Baloo 2',sans-serif;font-weight:800;font-size:clamp(40px,9vw,66px);line-height:1;margin:6px 0 2px;letter-spacing:2px}
+  header p{margin:0;font-weight:800;color:var(--muted);font-size:17px}
+  .pills{display:flex;justify-content:center;gap:10px;margin:14px 0}
+  .pill{background:var(--cloud);border-radius:999px;padding:8px 18px;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:17px;box-shadow:var(--shadow)}
+  .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:0 auto 16px;max-width:620px}
+  .chip{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:14px;background:rgba(255,255,255,.7);color:var(--ink)}
+  .chip.done{background:var(--leaf);color:#fff}
+  .chip.now{outline:3px solid var(--coral);background:#fff}
+  .prompt{position:relative;background:var(--cloud);border-radius:26px;text-align:center;padding:12px 16px 10px;box-shadow:var(--shadow);margin-bottom:16px}
+  .plabel{font-weight:800;font-size:14px;letter-spacing:1px;color:var(--muted)}
+  #target{font-family:'Baloo 2',sans-serif;font-weight:800;font-size:clamp(84px,20vw,128px);line-height:1;color:var(--coral)}
+  #hear{position:absolute;right:14px;top:14px}
+  .stage{position:relative;border-radius:26px;overflow:hidden;background:#123055;box-shadow:var(--shadow);aspect-ratio:4/3}
+  video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  video{transform:scaleX(-1)} /* mirror the camera only; the canvas works in on-screen coordinates */
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;text-align:center;padding:20px;font-weight:800;font-size:19px}
+  .overlay svg{width:64px;height:64px}
+  #badge{position:absolute;top:12px;left:12px;background:rgba(255,255,255,.94);font-weight:800;font-size:14px;padding:8px 14px;border-radius:999px}
+  #fb{min-height:64px;text-align:center;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:24px;margin:12px 0 4px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+  #fb.ok{color:var(--leaf)} #fb.retry{color:var(--coral)}
+  #fb .emo{font-size:44px}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  button{font-family:'Baloo 2',sans-serif;font-weight:800;font-size:17px;color:var(--ink);border:0;border-radius:999px;min-height:46px;min-width:46px;padding:10px 20px;
+    background:var(--cloud);box-shadow:0 5px 0 rgba(31,58,95,.18);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+  button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(31,58,95,.18)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+  button svg{width:22px;height:22px;flex:none}
+  #start{background:var(--coral);color:#fff} #check{background:var(--sun)}
+  #hear{padding:0;width:48px;justify-content:center;background:#e7f2ff}
+  #guide[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .hint{text-align:center;margin:16px auto 0;max-width:520px;font-weight:800;font-size:15px;color:var(--muted);line-height:1.4}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-
-<div class="clouds">
-  <div class="cloud c1"></div>
-  <div class="cloud c2"></div>
-  <div class="cloud c3"></div>
-</div>
-
 <main>
   <header>
-    <h1>LEARN IO</h1>
-    <p>Trace the letter in the air — no pencil needed!</p>
+    <span class="eyebrow">PROJECT</span>
+    <h1>LEARNIO</h1>
+    <p>Draw the letter in the air. Hear it. Learn it.</p>
   </header>
 
-  <div class="score-row">
-    <div class="score-pill">⭐ <span id="starCount">0</span> stars</div>
-    <div class="score-pill">🔤 Letter <span id="letterProgress">1</span> / <span id="letterTotal">10</span></div>
+  <div class="pills">
+    <div class="pill">★ <span id="stars">0</span> stars</div>
+    <div class="pill"><span id="count">0</span> / 26 letters</div>
   </div>
+  <div class="chips" id="chips" aria-label="Letters learned so far"></div>
 
-  <div class="prompt-card">
-    <div class="prompt-label">DRAW THIS LETTER</div>
-    <div class="target-letter" id="targetLetter">C</div>
-  </div>
+  <section class="prompt" aria-live="polite">
+    <div class="plabel">DRAW THIS LETTER</div>
+    <div id="target">A</div>
+    <button id="hear" aria-label="Hear this letter">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>
+    </button>
+  </section>
 
   <div class="stage">
-    <div class="camera-wrap">
-      <video id="video" autoplay playsinline muted></video>
-      <canvas id="overlay"></canvas>
-    </div>
-    <div class="hand-badge" id="handBadge">👋 Show one finger to draw</div>
-    <div class="placeholder" id="placeholder">
-      <div class="big">📷✨</div>
-      <p>Turn on your camera, hold up one finger, and trace the letter shown above right in front of the screen.</p>
+    <video id="video" autoplay playsinline muted></video><canvas id="overlay"></canvas>
+    <div id="badge" hidden>Show one finger to draw</div>
+    <div class="overlay" id="placeholder">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 012-2h2l1.5-2h7L17 6h2a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      <span>Press “Start camera”, hold up one finger and trace the letter in the air.</span>
     </div>
   </div>
 
-  <div class="feedback" id="feedback"></div>
+  <div id="fb" role="status"></div>
 
   <div class="controls">
-    <button id="startBtn">Start camera</button>
-    <button id="checkBtn" disabled>Check my letter ✓</button>
-    <button id="clearBtn" disabled>Clear</button>
-    <button id="nextBtn" disabled>Skip →</button>
+    <button id="start">Start camera</button>
+    <button id="check" disabled>Check my letter</button>
+    <button id="clear" disabled>Clear</button>
+    <button id="skip" disabled>Skip</button>
+    <button id="guide" aria-pressed="true" disabled>Guide: on</button>
   </div>
 
-  <p class="hint">Point with one finger and trace big and slow. Lower your hand, pause, or tap "Check my letter" when you're done.</p>
+  <p class="hint">Point with one finger and write big. To start a new stroke (like the bar of an A), fold your finger down to lift the pen. Lower your hand or wait 2 seconds when you are done.</p>
 </main>
 
 <script type="module">
 import { HandLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
-/* ---------- Letter templates ----------
-   Each letter is a single continuous stroke (no pen lifts), points in a 0-100 box, y grows downward.
-   This is why the starter set below is limited to letters that are naturally drawable in one motion.
-   Add more by giving each new letter its own point list in the same style. */
+/* ===== LEARNIO core: letter templates + $P point-cloud recognizer (multi-stroke) ===== */
+// Letter shapes: uppercase block letters, strokes in a ~100-unit-tall box (y grows downward).
+function arc(cx, cy, rx, ry, a0, a1, n = 14) {
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const a = ((a0 + (a1 - a0) * i / n) * Math.PI) / 180;
+    out.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]);
+  }
+  return out;
+}
 const TEMPLATES = {
-  C: [[82,20],[65,10],[45,10],[26,18],[15,32],[11,50],[15,68],[26,82],[45,90],[65,90],[82,80]],
-  O: circlePoints(50,50,40,24),
-  L: [[22,8],[22,90],[85,90]],
-  S: [[76,15],[55,9],[34,15],[21,29],[24,44],[45,50],[66,57],[77,72],[66,86],[45,91],[24,85]],
-  U: [[20,8],[20,58],[26,80],[42,91],[60,91],[76,80],[81,58],[81,8]],
-  V: [[14,8],[50,90],[87,8]],
-  W: [[8,8],[28,90],[50,32],[72,90],[93,8]],
-  Z: [[15,14],[86,14],[15,87],[86,87]],
-  N: [[15,90],[15,9],[86,90],[86,9]],
-  M: [[9,90],[9,9],[50,58],[91,9],[91,90]],
+  A: [[[0,100],[35,0],[70,100]], [[14,62],[56,62]]],
+  B: [[[0,0],[0,100]], [[0,0],[28,0],...arc(28,24,26,24,-90,90),[0,48]], [[0,48],[30,48],...arc(30,74,30,26,-90,90),[0,100]]],
+  C: [arc(34,50,34,50,-40,-320,20)],
+  D: [[[0,0],[0,100]], [[0,0],[26,0],...arc(26,50,36,50,-90,90),[0,100]]],
+  E: [[[50,0],[0,0],[0,100],[50,100]], [[0,50],[40,50]]],
+  F: [[[50,0],[0,0],[0,100]], [[0,48],[40,48]]],
+  G: [[...arc(34,50,34,50,-40,-360,20),[36,50]]],
+  H: [[[0,0],[0,100]], [[60,0],[60,100]], [[0,50],[60,50]]],
+  I: [[[0,0],[0,100]], [[-15,0],[15,0]], [[-15,100],[15,100]]],
+  J: [[[40,0],[40,70],...arc(20,70,20,30,0,150,10)]],
+  K: [[[0,0],[0,100]], [[55,0],[0,55],[58,100]]],
+  L: [[[0,0],[0,100],[50,100]]],
+  M: [[[0,100],[0,0],[35,60],[70,0],[70,100]]],
+  N: [[[0,100],[0,0],[55,100],[55,0]]],
+  O: [arc(35,50,35,50,-90,270,24)],
+  P: [[[0,0],[0,100]], [[0,0],[28,0],...arc(28,27,26,27,-90,90),[0,54]]],
+  Q: [arc(35,45,35,45,-90,270,24), [[40,65],[70,100]]],
+  R: [[[0,0],[0,100]], [[0,0],[28,0],...arc(28,27,26,27,-90,90),[0,54]], [[22,54],[58,100]]],
+  S: [[...arc(30,25,28,25,-30,-270,14), ...arc(30,75,30,25,-90,150,14)]],
+  T: [[[0,0],[60,0]], [[30,0],[30,100]]],
+  U: [[[0,0],[0,65],...arc(30,65,30,35,180,0,14),[60,0]]],
+  V: [[[0,0],[30,100],[60,0]]],
+  W: [[[0,0],[18,100],[40,25],[62,100],[80,0]]],
+  X: [[[0,0],[60,100]], [[60,0],[0,100]]],
+  Y: [[[0,0],[30,50],[60,0]], [[30,50],[30,100]]],
+  Z: [[[0,0],[55,0],[0,100],[55,100]]],
+};
+// Extra ways kids draw a letter. Matching takes the best variant.
+const sq = (cx, cy, rx, ry, a0, a1, n = 14) => arc(cx, cy, rx, ry, a0, a1, n).map(([x, y], i, arr) => {
+  const t = Math.atan2((y - cy) / ry, (x - cx) / rx), c = Math.cos(t), s = Math.sin(t), k = 0.62;
+  return [cx + rx * Math.sign(c) * Math.pow(Math.abs(c), k), cy + ry * Math.sign(s) * Math.pow(Math.abs(s), k)];
+});
+const VARIANTS = {
+  D: [[[[0,0],[0,100]], [[0,0],[20,0],...sq(20,50,38,50,-90,90),[0,100]]]],
+  I: [[[[0,0],[0,100]]]],
 };
 const LETTERS = Object.keys(TEMPLATES);
+const WORDS = {
+  A:['Apple','🍎','Ay'],B:['Ball','⚽','Bee'],C:['Cat','🐱','See'],D:['Dog','🐶','Dee'],E:['Egg','🥚','Ee'],
+  F:['Fish','🐟','Eff'],G:['Grapes','🍇','Jee'],H:['Hat','🎩','Aitch'],I:['Ice cream','🍦','Eye'],J:['Juice','🧃','Jay'],
+  K:['Kite','🪁','Kay'],L:['Lion','🦁','El'],M:['Moon','🌙','Em'],N:['Nose','👃','En'],O:['Orange','🍊','Oh'],
+  P:['Pig','🐷','Pee'],Q:['Queen','👑','Cue'],R:['Rainbow','🌈','Are'],S:['Sun','☀️','Ess'],T:['Tree','🌳','Tee'],
+  U:['Umbrella','☂️','You'],V:['Van','🚐','Vee'],W:['Whale','🐳','Double you'],X:['Box','📦','Ex'],Y:['Yacht','⛵','Why'],Z:['Zebra','🦓','Zee'],
+};
 
-function circlePoints(cx,cy,r,n){
-  const pts=[];
-  for(let i=0;i<=n;i++){
-    const a = (i/n) * 2*Math.PI * 0.97; // small gap like a real 'O' stroke start/end
-    pts.push([cx + r*Math.cos(a - Math.PI/2), cy + r*Math.sin(a - Math.PI/2)]);
-  }
-  return pts;
+const NP = 32;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+// strokes: array of arrays of {x,y}  ->  flat cloud with stroke ids
+function toCloud(strokes) {
+  const c = [];
+  strokes.forEach((s, id) => s.forEach(p => c.push({ x: p[0] !== undefined ? p[0] : p.x, y: p[1] !== undefined ? p[1] : p.y, id })));
+  return c;
 }
-
-/* ---------- $1 Unistroke Recognizer (Wobbrock, Wilson & Li, 2007) ---------- */
-const NUM_POINTS = 64;
-const SQUARE_SIZE = 100;
-const ANGLE_RANGE = Math.PI/4;
-const ANGLE_PRECISION = 2 * Math.PI/180;
-const PHI = 0.5 * (-1 + Math.sqrt(5));
-const HALF_DIAGONAL = 0.5 * Math.sqrt(SQUARE_SIZE*SQUARE_SIZE*2);
-
-function dist(a,b){ return Math.hypot(a.x-b.x, a.y-b.y); }
-function toPts(arr){ return arr.map(p => Array.isArray(p) ? {x:p[0], y:p[1]} : {x:p.x, y:p.y}); }
-
-function pathLength(pts){
-  let d=0; for(let i=1;i<pts.length;i++) d += dist(pts[i-1], pts[i]); return d;
-}
-function resample(points, n){
-  let I = pathLength(points) / (n-1);
-  if (!isFinite(I) || I<=0) return points.slice(0,n);
+function resample(points, n) {
+  const pts = points.slice();
+  let len = 0;
+  for (let i = 1; i < pts.length; i++) if (pts[i].id === pts[i - 1].id) len += dist(pts[i - 1], pts[i]);
+  const I = len / (n - 1);
+  if (!(I > 0)) return null;
   let D = 0;
-  let src = points.slice();
-  const out = [src[0]];
-  for (let i=1; i<src.length; i++){
-    const d = dist(src[i-1], src[i]);
-    if (D + d >= I){
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    if (pts[i].id !== pts[i - 1].id) continue;
+    const d = dist(pts[i - 1], pts[i]);
+    if (d > 0 && D + d >= I) {
       const t = (I - D) / d;
-      const q = { x: src[i-1].x + t*(src[i].x - src[i-1].x), y: src[i-1].y + t*(src[i].y - src[i-1].y) };
+      const q = { x: pts[i - 1].x + t * (pts[i].x - pts[i - 1].x), y: pts[i - 1].y + t * (pts[i].y - pts[i - 1].y), id: pts[i].id };
       out.push(q);
-      src.splice(i, 0, q);
+      pts.splice(i, 0, q);
       D = 0;
     } else D += d;
   }
-  while (out.length < n) out.push(src[src.length-1]);
+  while (out.length < n) out.push({ ...pts[pts.length - 1] });
   return out.slice(0, n);
 }
-function centroid(pts){
-  let x=0,y=0; pts.forEach(p=>{x+=p.x; y+=p.y;}); return {x:x/pts.length, y:y/pts.length};
+function normalize(strokes) {
+  let pts = resample(toCloud(strokes), NP);
+  if (!pts) return null;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  pts.forEach(p => { minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y); });
+  const size = Math.max(maxX - minX, maxY - minY) || 1;
+  pts = pts.map(p => ({ x: (p.x - minX) / size, y: (p.y - minY) / size, id: p.id }));
+  const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length, cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+  return pts.map(p => ({ x: p.x - cx, y: p.y - cy, id: p.id }));
 }
-function rotateBy(pts, angle){
-  const c = centroid(pts);
-  const cos=Math.cos(angle), sin=Math.sin(angle);
-  return pts.map(p => ({
-    x: (p.x-c.x)*cos - (p.y-c.y)*sin + c.x,
-    y: (p.x-c.x)*sin + (p.y-c.y)*cos + c.y
-  }));
+function cloudDistance(a, b, start) {
+  const n = a.length, matched = new Array(n).fill(false);
+  let sum = 0, i = start;
+  do {
+    let idx = -1, min = Infinity;
+    for (let j = 0; j < n; j++) if (!matched[j]) { const d = dist(a[i], b[j]); if (d < min) { min = d; idx = j; } }
+    matched[idx] = true;
+    sum += (1 - ((i - start + n) % n) / n) * min;
+    i = (i + 1) % n;
+  } while (i !== start);
+  return sum;
 }
-function boundingBox(pts){
-  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
-  pts.forEach(p=>{ minX=Math.min(minX,p.x); minY=Math.min(minY,p.y); maxX=Math.max(maxX,p.x); maxY=Math.max(maxY,p.y); });
-  return { minX,minY,maxX,maxY, width:maxX-minX, height:maxY-minY };
+function greedyMatch(a, b) {
+  const n = a.length, step = Math.floor(Math.pow(n, 0.5));
+  let min = Infinity;
+  for (let i = 0; i < n; i += step) min = Math.min(min, cloudDistance(a, b, i), cloudDistance(b, a, i));
+  return min;
 }
-function scaleToSquare(pts, size){
-  const b = boundingBox(pts);
-  return pts.map(p => ({ x: p.x * (size/(b.width||1)), y: p.y * (size/(b.height||1)) }));
+const PROCESSED = {};
+for (const L of LETTERS) PROCESSED[L] = [TEMPLATES[L], ...(VARIANTS[L] || [])].map(normalize);
+
+// returns letters ranked best-first: [{letter, d}]
+function rank(strokes) {
+  const c = normalize(strokes);
+  if (!c) return [];
+  return LETTERS.map(L => ({ letter: L, d: Math.min(...PROCESSED[L].map(t => greedyMatch(c, t))) })).sort((x, y) => x.d - y.d);
 }
-function translateToOrigin(pts){
-  const c = centroid(pts);
-  return pts.map(p => ({ x: p.x - c.x, y: p.y - c.y }));
-}
-function indicativeAngle(pts){
-  const c = centroid(pts);
-  return Math.atan2(c.y - pts[0].y, c.x - pts[0].x);
-}
-function processStroke(raw){
-  let pts = resample(raw, NUM_POINTS);
-  const angle = indicativeAngle(pts);
-  pts = rotateBy(pts, -angle);
-  pts = scaleToSquare(pts, SQUARE_SIZE);
-  pts = translateToOrigin(pts);
-  return pts;
-}
-function pathDistance(a,b){
-  let d=0; for(let i=0;i<a.length;i++) d += dist(a[i], b[i]); return d/a.length;
-}
-function distanceAtAngle(pts, template, angle){
-  return pathDistance(rotateBy(pts, angle), template);
-}
-function distanceAtBestAngle(pts, template, a=-ANGLE_RANGE, b=ANGLE_RANGE, thresh=ANGLE_PRECISION){
-  let x1 = PHI*a + (1-PHI)*b, f1 = distanceAtAngle(pts, template, x1);
-  let x2 = (1-PHI)*a + PHI*b, f2 = distanceAtAngle(pts, template, x2);
-  while (Math.abs(b-a) > thresh){
-    if (f1 < f2){ b=x2; x2=x1; f2=f1; x1=PHI*a+(1-PHI)*b; f1=distanceAtAngle(pts,template,x1); }
-    else { a=x1; x1=x2; f1=f2; x2=(1-PHI)*a+PHI*b; f2=distanceAtAngle(pts,template,x2); }
-  }
-  return Math.min(f1,f2);
+// Is `target` accepted? Kind to kids: best match, or a near-tie for best.
+const MAX_D = 2.0, TIE = 1.15;
+function judge(strokes, target) {
+  const r = rank(strokes);
+  if (!r.length) return { ok: false, best: null, r };
+  const best = r[0], t = r.find(x => x.letter === target);
+  const ok = t.d <= MAX_D && t.d <= best.d * TIE;
+  return { ok, best: best.letter, d: t.d, r };
 }
 
-const processedTemplates = {};
-for (const letter of LETTERS){
-  processedTemplates[letter] = processStroke(toPts(TEMPLATES[letter]));
+
+/* ---------------- app ---------------- */
+const $ = id => document.getElementById(id);
+const video = $('video'), canvas = $('overlay'), ctx = canvas.getContext('2d');
+const PEN_UP_SUBMIT = 2200, HAND_GONE_SUBMIT = 1300, FAILS_BEFORE_GUIDE = 2;
+
+let landmarker = null, running = false, busy = false;
+let deck = [], target = null, done = new Set(), stars = 0, attempts = 0, guideOn = true;
+let strokes = [], cur = null, penDown = false, penUpSince = 0, lastHandAt = 0, sm = null;
+let audioCtx = null;
+
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/* ----- sound: chime + spoken letter name (browser speech, works offline) ----- */
+function chime() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime + i * 0.11;
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + 0.32);
+    });
+  } catch (e) { /* sound is a bonus, never block the lesson */ }
 }
-
-function recognize(rawPoints){
-  const candidate = processStroke(rawPoints);
-  let best = null, bestDist = Infinity;
-  for (const letter of LETTERS){
-    const d = distanceAtBestAngle(candidate, processedTemplates[letter]);
-    if (d < bestDist){ bestDist = d; best = letter; }
-  }
-  const score = Math.max(0, 1 - bestDist / HALF_DIAGONAL);
-  return { letter: best, score };
-}
-
-/* ---------- App wiring ---------- */
-const video = document.getElementById('video');
-const canvas = document.getElementById('overlay');
-const ctx = canvas.getContext('2d');
-const placeholder = document.getElementById('placeholder');
-const handBadge = document.getElementById('handBadge');
-const startBtn = document.getElementById('startBtn');
-const checkBtn = document.getElementById('checkBtn');
-const clearBtn = document.getElementById('clearBtn');
-const nextBtn = document.getElementById('nextBtn');
-const feedback = document.getElementById('feedback');
-const targetLetterEl = document.getElementById('targetLetter');
-const starCountEl = document.getElementById('starCount');
-const letterProgressEl = document.getElementById('letterProgress');
-document.getElementById('letterTotal').textContent = LETTERS.length;
-
-let handLandmarker = null;
-let running = false;
-let points = [];
-let lastHandSeenAt = 0;
-let letterIndex = 0;
-let stars = 0;
-let awaitingNext = false;
-
-document.getElementById('letterTotal').textContent = LETTERS.length;
-targetLetterEl.textContent = LETTERS[letterIndex];
-
-function resizeCanvas(){
-  canvas.width = video.videoWidth || 640;
-  canvas.height = video.videoHeight || 480;
-}
-
-async function initModel(){
-  const vision = await FilesetResolver.forVisionTasks(
-    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
-  );
-  handLandmarker = await HandLandmarker.createFromOptions(vision, {
-    baseOptions: {
-      modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-      delegate: "GPU"
-    },
-    runningMode: "VIDEO",
-    numHands: 1
+function say(text) {
+  return new Promise(res => {
+    if (!('speechSynthesis' in window)) return res();
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US'; u.rate = 0.85; u.pitch = 1.15;
+    u.onend = u.onerror = () => res();
+    speechSynthesis.speak(u);
+    setTimeout(res, 7000); // some browsers never fire onend
   });
 }
+const nameOf = L => WORDS[L][2];
 
-startBtn.addEventListener('click', async () => {
-  startBtn.disabled = true;
-  startBtn.textContent = "Loading...";
-  try {
-    await initModel();
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
-    video.srcObject = stream;
-    await video.play();
-    resizeCanvas();
-    placeholder.style.display = 'none';
-    running = true;
-    checkBtn.disabled = false;
-    clearBtn.disabled = false;
-    nextBtn.disabled = false;
-    lastHandSeenAt = performance.now();
-    requestAnimationFrame(loop);
-  } catch (err) {
-    feedback.textContent = "Couldn't reach the camera — check permissions and try again.";
-    feedback.className = "feedback retry";
-    startBtn.disabled = false;
-    startBtn.textContent = "Start camera";
+/* ----- UI helpers ----- */
+function msg(html, cls = '') { $('fb').className = cls; $('fb').innerHTML = html; }
+function renderChips() {
+  $('chips').innerHTML = LETTERS.map(L => `<span class="chip${done.has(L) ? ' done' : ''}${L === target ? ' now' : ''}">${L}</span>`).join('');
+  $('stars').textContent = stars; $('count').textContent = done.size;
+}
+function clearStrokes() { strokes = []; cur = null; penDown = false; penUpSince = 0; }
+function setGuide(on) { guideOn = on; $('guide').setAttribute('aria-pressed', on); $('guide').textContent = 'Guide: ' + (on ? 'on' : 'off'); }
+
+function nextLetter() {
+  if (done.size === 26) { finish(); return; }
+  if (!deck.length) deck = shuffle(LETTERS.filter(L => !done.has(L)));
+  target = deck.pop(); attempts = 0; clearStrokes(); busy = false;
+  $('target').textContent = target;
+  msg(''); renderChips();
+}
+function finish() {
+  target = null; busy = true; $('target').textContent = '🎉';
+  msg('You learned all 26 letters! Press Skip to play again.', 'ok'); renderChips();
+  say('Hooray! You learned all twenty six letters!');
+}
+function restart() { done = new Set(); stars = 0; deck = []; busy = false; nextLetter(); }
+
+/* ----- drawing on the video ----- */
+function drawGuide() {
+  const all = TEMPLATES[target].flat();
+  const xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+  const minX = Math.min(...xs), minY = Math.min(...ys), w = Math.max(...xs) - minX, h = Math.max(...ys) - minY;
+  const size = 0.62 * Math.min(canvas.width, canvas.height), s = size / Math.max(w, h);
+  const ox = (canvas.width - w * s) / 2 - minX * s, oy = (canvas.height - h * s) / 2 - minY * s;
+  ctx.save(); ctx.setLineDash([10, 12]); ctx.lineWidth = 6; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.4)';
+  TEMPLATES[target].forEach(st => { ctx.beginPath(); st.forEach(([x, y], i) => i ? ctx.lineTo(ox + x * s, oy + y * s) : ctx.moveTo(ox + x * s, oy + y * s)); ctx.stroke(); });
+  ctx.restore();
+}
+function drawStrokes() {
+  ctx.save(); ctx.lineWidth = 9; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffc93c'; ctx.shadowColor = 'rgba(255,201,60,.8)'; ctx.shadowBlur = 12;
+  strokes.forEach(s => { if (s.length < 2) return; ctx.beginPath(); s.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); });
+  ctx.restore();
+}
+function drawTip(x, y, down) {
+  ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.fillStyle = down ? '#e8553f' : 'rgba(255,255,255,.6)'; ctx.fill();
+}
+function endStroke() { if (cur && cur.length < 4) strokes.pop(); cur = null; }
+
+/* ----- judge a finished letter ----- */
+async function submit() {
+  if (busy || !target) return;
+  endStroke(); penDown = false;
+  const pts = strokes.reduce((n, s) => n + s.length, 0);
+  const len = strokes.reduce((t, s) => t + s.reduce((a, p, i) => i ? a + d2(p, s[i - 1]) : a, 0), 0);
+  if (pts < 8 || len < 0.25 * canvas.height) { clearStrokes(); msg('Make it a little bigger!', 'retry'); return; }
+  const r = judge(strokes, target);
+  clearStrokes();
+  if (r.ok) {
+    busy = true; stars++; done.add(target); renderChips();
+    const [word, emoji] = WORDS[target];
+    msg(`<span class="emo">${emoji}</span> Great job! ${target} is for ${word}!`, 'ok');
+    chime();
+    await say(`${nameOf(target)} for ${word}!`);
+    setTimeout(nextLetter, 900);
+  } else {
+    attempts++;
+    if (attempts >= FAILS_BEFORE_GUIDE && !guideOn) setGuide(true);
+    msg(attempts >= FAILS_BEFORE_GUIDE ? 'So close! Follow the dashed letter.' : 'So close! Try again, a bit bigger and slower.', 'retry');
   }
-});
-
-checkBtn.addEventListener('click', () => { if (points.length > 6) doRecognize(); });
-clearBtn.addEventListener('click', () => { points = []; feedback.textContent = ""; feedback.className = "feedback"; });
-nextBtn.addEventListener('click', () => advanceLetter());
-
-function advanceLetter(){
-  letterIndex = (letterIndex + 1) % LETTERS.length;
-  targetLetterEl.textContent = LETTERS[letterIndex];
-  letterProgressEl.textContent = letterIndex + 1;
-  points = [];
-  feedback.textContent = "";
-  feedback.className = "feedback";
-  awaitingNext = false;
 }
 
-function loop(){
+/* ----- main loop ----- */
+function loop() {
   if (!running) return;
   const now = performance.now();
-  const result = handLandmarker.detectForVideo(video, now);
+  const res = landmarker.detectForVideo(video, now);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawGuide();
+  if (guideOn && target) drawGuide();
 
-  if (result.landmarks && result.landmarks.length > 0){
-    const lm = result.landmarks[0];
-    lastHandSeenAt = now;
-    handBadge.style.display = 'none';
-
-    const tip = lm[8], pip = lm[6], wrist = lm[0];
-    const extended = dist2(wrist, tip) > dist2(wrist, pip) * 1.15;
-    const x = tip.x * canvas.width, y = tip.y * canvas.height;
-
-    if (extended && !awaitingNext){
-      points.push({ x, y });
+  if (res.landmarks && res.landmarks.length) {
+    const lm = res.landmarks[0]; lastHandAt = now; $('badge').hidden = true;
+    const ratio = d2(lm[0], lm[8]) / (d2(lm[0], lm[6]) || 1);       // fingertip far from wrist = finger pointing
+    const down = penDown ? ratio > 1.15 : ratio > 1.3;               // hysteresis so the pen doesn't flicker
+    const raw = { x: (1 - lm[8].x) * canvas.width, y: lm[8].y * canvas.height }; // flip x so points match what the child sees
+    sm = sm ? { x: sm.x + (raw.x - sm.x) * 0.55, y: sm.y + (raw.y - sm.y) * 0.55 } : raw;
+    if (!busy) {
+      if (down) {
+        if (!cur) { cur = []; strokes.push(cur); }
+        const l = cur[cur.length - 1];
+        if (!l || d2(sm, l) > 4) cur.push({ x: sm.x, y: sm.y });
+        penDown = true; penUpSince = 0;
+      } else {
+        if (penDown) { endStroke(); penDown = false; }
+        if (!penUpSince) penUpSince = now;
+      }
     }
-    drawTrail();
-    drawFingertip(x, y, extended);
+    drawStrokes(); drawTip(sm.x, sm.y, penDown);
+    if (!busy && strokes.length && !penDown && now - penUpSince > PEN_UP_SUBMIT) submit();
   } else {
-    if (now - lastHandSeenAt > 200) handBadge.style.display = 'block';
-    if (!awaitingNext && now - lastHandSeenAt > 900 && points.length > 6){
-      doRecognize();
-    }
-    drawTrail();
+    sm = null;
+    if (penDown) { endStroke(); penDown = false; }
+    if (now - lastHandAt > 250) $('badge').hidden = false;
+    drawStrokes();
+    if (!busy && strokes.length && now - lastHandAt > HAND_GONE_SUBMIT) submit();
   }
   requestAnimationFrame(loop);
 }
-function dist2(a,b){ return Math.hypot(a.x-b.x, a.y-b.y); }
 
-function drawGuide(){
-  const box = 0.62 * Math.min(canvas.width, canvas.height);
-  const ox = (canvas.width - box) / 2;
-  const oy = (canvas.height - box) / 2;
-  const pts = toPts(TEMPLATES[LETTERS[letterIndex]]).map(p => ({
-    x: ox + (p.x/100) * box,
-    y: oy + (p.y/100) * box
-  }));
-  ctx.save();
-  ctx.setLineDash([10, 12]);
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = "rgba(255,255,255,0.35)";
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  pts.forEach((p,i) => i === 0 ? ctx.moveTo(p.x,p.y) : ctx.lineTo(p.x,p.y));
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawTrail(){
-  if (points.length < 2) return;
-  ctx.save();
-  ctx.lineWidth = 8;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = "#ffc93c";
-  ctx.shadowColor = "rgba(255,201,60,0.7)";
-  ctx.shadowBlur = 12;
-  ctx.beginPath();
-  points.forEach((p,i) => i === 0 ? ctx.moveTo(p.x,p.y) : ctx.lineTo(p.x,p.y));
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawFingertip(x, y, extended){
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(x, y, 12, 0, Math.PI*2);
-  ctx.fillStyle = extended ? "#ff6f59" : "rgba(255,255,255,0.5)";
-  ctx.fill();
-  ctx.restore();
-}
-
-function doRecognize(){
-  if (points.length < 6) return;
-  const { letter, score } = recognize(points);
-  const target = LETTERS[letterIndex];
-
-  if (letter === target && score > 0.62){
-    stars += 1;
-    starCountEl.textContent = stars;
-    feedback.textContent = `Great job! That's ${target}! ⭐`;
-    feedback.className = "feedback correct";
-    awaitingNext = true;
-    setTimeout(advanceLetter, 1400);
-  } else {
-    feedback.textContent = "So close — try tracing it bigger and slower!";
-    feedback.className = "feedback retry";
-    points = [];
+/* ----- wiring ----- */
+$('start').onclick = async () => {
+  $('start').disabled = true; $('start').textContent = 'Loading…';
+  try {
+    const vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    landmarker = await HandLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'GPU' },
+      runningMode: 'VIDEO', numHands: 1 });
+    video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+    await video.play();
+    canvas.width = video.videoWidth || 640; canvas.height = video.videoHeight || 480;
+    $('placeholder').hidden = true; running = true; lastHandAt = performance.now();
+    ['check', 'clear', 'skip', 'guide'].forEach(i => $(i).disabled = false);
+    $('start').hidden = true;
+    say("Let's learn letters!");
+    requestAnimationFrame(loop);
+  } catch (e) {
+    msg('Could not start the camera. Allow camera access (and use https or localhost), then try again.', 'retry');
+    $('start').disabled = false; $('start').textContent = 'Start camera';
   }
-}
+};
+$('check').onclick = submit;
+$('clear').onclick = () => { clearStrokes(); msg(''); };
+$('skip').onclick = () => { if (!target) return restart(); deck.unshift(target); nextLetter(); };
+$('guide').onclick = () => setGuide(!guideOn);
+$('hear').onclick = () => { if (target) say(`${nameOf(target)}. ${nameOf(target)} for ${WORDS[target][0]}.`); };
 
-window.addEventListener('resize', () => { if (running) resizeCanvas(); });
+deck = shuffle(LETTERS.slice()); nextLetter();
 </script>
 </body>
 </html>
